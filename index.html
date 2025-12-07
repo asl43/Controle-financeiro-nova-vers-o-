@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Controle Financeiro - Offline Ready</title>
+  <style>
+    :root{
+      --bg:#f3f8ff;
+      --card:#fff;
+      --accent:#0366d6;
+      --success:#10b981;
+      --warning:#f59e0b;
+      --danger:#ef4444;
+      --muted:#6b7280;
+      --border:#e6eef9;
+    }
+    
+    body{
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      margin:0;
+      background:var(--bg);
+      color:#0f172a;
+    }
+    
+    header{
+      background:linear-gradient(90deg,#e6f0ff, #f8fbff);
+      padding:18px 20px;
+      box-shadow:0 2px 8px rgba(10,20,40,0.04);
+      position:sticky;
+      top:0;
+      z-index:100;
+    }
+    
+    .status-bar{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-top:8px;
+      font-size:13px;
+    }
+    
+    .status-indicator{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      padding:4px 10px;
+      border-radius:20px;
+      font-size:12px;
+      font-weight:500;
+    }
+    
+    .status-indicator.online{
+      background:#d1fae5;
+      color:#065f46;
+    }
+    
+    .status-indicator.offline{
+      background:#fee2e2;
+      color:#991b1b;
+    }
+    
+    .status-indicator .dot{
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:currentColor;
+      animation:pulse 2s ease-in-out infinite;
+    }
+    
+    @keyframes pulse{
+      0%, 100%{ opacity:1; }
+      50%{ opacity:0.5; }
+    }
+    
+    .pending-sync{
+      background:#fef3c7;
+      color:#92400e;
+      padding:4px 10px;
+      border-radius:20px;
+      font-size:12px;
+      display:none;
+    }
+    
+    .pending-sync.show{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+    }
+    
+    .container{
+      max-width:1200px;
+      margin:22px auto;
+      padding:0 16px;
+    }
+    
+    h1{
+      font-size:22px;
+      margin:0 0 6px;
+    }
+    
+    p.lead{
+      margin:0;
+      color:var(--muted);
+      font-size:13px;
+    }
+    
+    .grid{
+      display:grid;
+      grid-template-columns:1fr 520px;
+      gap:18px;
+      margin-top:18px;
+    }
+    
+    .card{
+      background:var(--card);
+      border-radius:10px;
+      padding:16px;
+      box-shadow:0 6px 18px rgba(12,24,48,0.06);
+    }
+    
+    .card h3{
+      margin:0 0 14px;
+      font-size:16px;
+    }
+    
+    form label{
+      display:block;
+      font-size:12px;
+      font-weight:500;
+      color:var(--muted);
+      margin-bottom:6px;
+    }
+    
+    input[type=text], input[type=number], select, textarea, input[type=datetime-local], input[type=date]{
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid var(--border);
+      margin-bottom:12px;
+      font-size:14px;
+      transition:border-color 0.2s;
+    }
+    
+    input:focus, select:focus, textarea:focus{
+      outline:none;
+      border-color:var(--accent);
+    }
+    
+    .row{
+      display:flex;
+      gap:12px;
+    }
+    
+    button{
+      background:var(--accent);
+      color:#fff;
+      border:none;
+      padding:10px 16px;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:14px;
+      font-weight:500;
+      transition:all 0.2s;
+    }
+    
+    button:hover{
+      transform:translateY(-1px);
+      box-shadow:0 4px 12px rgba(3,102,214,0.3);
+    }
+    
+    button:active{
+      transform:translateY(0);
+    }
+    
+    button.secondary{
+      background:#f1f5f9;
+      color:#0f172a;
+    }
+    
+    button.secondary:hover{
+      background:#e2e8f0;
+      box-shadow:0 4px 12px rgba(15,23,42,0.1);
+    }
+    
+    button.success{
+      background:var(--success);
+    }
+    
+    button.danger{
+      background:var(--danger);
+    }
+    
+    button:disabled{
+      opacity:0.5;
+      cursor:not-allowed;
+    }
+    
+    .list{
+      max-height:600px;
+      overflow:auto;
+    }
+    
+    table{
+      width:100%;
+      border-collapse:collapse;
+    }
+    
+    th{
+      padding:10px 8px;
+      text-align:left;
+      border-bottom:2px solid var(--border);
+      font-size:12px;
+      font-weight:600;
+      color:var(--muted);
+      text-transform:uppercase;
+      position:sticky;
+      top:0;
+      background:var(--card);
+    }
+    
+    td{
+      padding:12px 8px;
+      text-align:left;
+      border-bottom:1px solid var(--border);
+      font-size:13px;
+    }
+    
+    tr:hover{
+      background:#f8fafc;
+    }
+    
+    tr.pending-row{
+      background:#fffbeb;
+    }
+    
+    .muted{
+      color:var(--muted);
+    }
+    
+    .actions{
+      display:flex;
+      gap:6px;
+    }
+    
+    .actions button{
+      margin:0;
+      font-size:12px;
+      padding:6px 10px;
+    }
+    
+    .searchbar{
+      display:flex;
+      gap:8px;
+      margin-bottom:12px;
+      flex-wrap:wrap;
+    }
+    
+    .searchbar input{
+      margin-bottom:0;
+    }
+    
+    .small{
+      font-size:12px;
+      padding:8px 12px;
+    }
+    
+    .pill{
+      display:inline-block;
+      padding:4px 10px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:500;
+    }
+    
+    .pill.compra{
+      background:#dbeafe;
+      color:#1e40af;
+    }
+    
+    .pill.pagamento{
+      background:#fee2e2;
+      color:#991b1b;
+    }
+    
+    .pill.recebimento{
+      background:#d1fae5;
+      color:#065f46;
+    }
+    
+    .stats{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+      gap:12px;
+      margin-bottom:16px;
+    }
+    
+    .stat-card{
+      background:linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color:#fff;
+      padding:14px;
+      border-radius:10px;
+      box-shadow:0 4px 12px rgba(102,126,234,0.3);
+    }
+    
+    .stat-card.green{
+      background:linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    
+    .stat-card.red{
+      background:linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+    
+    .stat-card.blue{
+      background:linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    }
+    
+    .stat-label{
+      font-size:11px;
+      opacity:0.9;
+      text-transform:uppercase;
+      letter-spacing:0.5px;
+    }
+    
+    .stat-value{
+      font-size:20px;
+      font-weight:700;
+      margin-top:4px;
+    }
+    
+    .notification{
+      position:fixed;
+      bottom:20px;
+      right:20px;
+      background:#1f2937;
+      color:#fff;
+      padding:14px 18px;
+      border-radius:10px;
+      box-shadow:0 10px 25px rgba(0,0,0,0.3);
+      display:none;
+      align-items:center;
+      gap:10px;
+      z-index:1000;
+      animation:slideIn 0.3s ease-out;
+    }
+    
+    .notification.show{
+      display:flex;
+    }
+    
+    @keyframes slideIn{
+      from{ transform:translateX(400px); opacity:0; }
+      to{ transform:translateX(0); opacity:1; }
+    }
+    
+    @media(max-width:1024px){
+      .grid{
+        grid-template-columns:1fr;
+      }
+    }
+    
+    @media(max-width:640px){
+      .searchbar{
+        flex-direction:column;
+      }
+      
+      .searchbar input, .searchbar button{
+        width:100%;
+      }
+      
+      .stats{
+        grid-template-columns:1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>💰 Controle Financeiro Inteligente</h1>
+      <p class="lead">Sistema offline-first com sincronização automática no Google Sheets</p>
+      <div class="status-bar">
+        <div class="status-indicator" id="connectionStatus">
+          <span class="dot"></span>
+          <span id="statusText">Verificando...</span>
+        </div>
+        <div class="pending-sync" id="pendingSync">
+          ⏳ <span id="pendingCount">0</span> registros aguardando sincronização
+        </div>
+        <button class="small secondary" id="btnManualSync" style="display:none;">🔄 Sincronizar Agora</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stats">
+      <div class="stat-card blue">
+        <div class="stat-label">Total de Registros</div>
+        <div class="stat-value" id="statTotal">0</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Recebimentos</div>
+        <div class="stat-value" id="statReceived">R$ 0,00</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-label">Saídas</div>
+        <div class="stat-value" id="statSpent">R$ 0,00</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Saldo</div>
+        <div class="stat-value" id="statBalance">R$ 0,00</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h3>📝 Novo Registro</h3>
+        <form id="entryForm">
+          <input type="hidden" id="entryId" />
+          
+          <label>Tipo de Transação</label>
+          <select id="type">
+            <option value="Compra">🛒 Compra</option>
+            <option value="Pagamento">💳 Pagamento</option>
+            <option value="Recebimento">💰 Recebimento</option>
+          </select>
+
+          <label>Descrição</label>
+          <input type="text" id="description" placeholder="Ex: Compra de materiais, Pagamento aluguel..." required />
+
+          <div class="row">
+            <div style="flex:1">
+              <label>Valor (R$)</label>
+              <input type="number" id="amount" step="0.01" placeholder="0,00" required />
+            </div>
+            <div style="flex:1">
+              <label>Categoria</label>
+              <input type="text" id="category" placeholder="Ex: Alimentação, Transporte" />
+            </div>
+          </div>
+
+          <label>Data e Hora</label>
+          <input type="datetime-local" id="datetime" />
+
+          <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap;">
+            <button type="submit">💾 Salvar</button>
+            <button type="button" class="secondary" id="btnClear">🗑️ Limpar</button>
+            <button type="button" class="secondary" id="btnExport">📊 Exportar CSV</button>
+          </div>
+        </form>
+
+        <hr style="margin:20px 0;border:none;border-top:1px solid var(--border)" />
+
+        <div>
+          <h3 style="font-size:14px;margin-bottom:10px">🔍 Pesquisar e Filtrar</h3>
+          <div class="searchbar">
+            <input type="text" id="q" placeholder="Buscar descrição ou categoria..." style="flex:2" />
+            <input type="date" id="fromDate" style="flex:1" />
+            <input type="date" id="toDate" style="flex:1" />
+            <button id="btnSearch" class="small">🔎 Buscar</button>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btnToday" class="small secondary">📅 Hoje</button>
+            <button id="btnYesterday" class="small secondary">⏮️ Ontem</button>
+            <button id="btnThisWeek" class="small secondary">📆 Esta Semana</button>
+            <button id="btnThisMonth" class="small secondary">📅 Este Mês</button>
+            <button id="btnRefresh" class="small success">🔄 Atualizar</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card">
+        <h3>📋 Histórico de Transações</h3>
+        <div class="list" id="listWrap">
+          <table id="entriesTable">
+            <thead>
+              <tr>
+                <th>Data/Hora</th>
+                <th>Tipo</th>
+                <th>Descrição</th>
+                <th>Categoria</th>
+                <th>Valor</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="notification" id="notification">
+    <span id="notificationText"></span>
+  </div>
+
+  <script>
+    // === CONFIGURAÇÃO ===
+    const SCRIPT_URL = 'REPLACE_WITH_YOUR_APPS_SCRIPT_WEBAPP_URL';
+    const STORAGE_KEY = 'financeData';
+    const PENDING_KEY = 'financePending';
+    const SYNC_INTERVAL = 30000; // 30 segundos
+
+    // === UTILITÁRIOS ===
+    const fmt = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
+    
+    // === ELEMENTOS DOM ===
+    const form = document.getElementById('entryForm');
+    const entriesTable = document.querySelector('#entriesTable tbody');
+    const connectionStatus = document.getElementById('connectionStatus');
+    const statusText = document.getElementById('statusText');
+    const pendingSync = document.getElementById('pendingSync');
+    const pendingCount = document.getElementById('pendingCount');
+    const btnManualSync = document.getElementById('btnManualSync');
+    const notification = document.getElementById('notification');
+    const notificationText = document.getElementById('notificationText');
+
+    // === ESTADO GLOBAL ===
+    let isOnline = navigator.onLine;
+    let localData = [];
+    let pendingOperations = [];
+
+    // === INICIALIZAÇÃO ===
+    function init(){
+      loadFromLocalStorage();
+      updateConnectionStatus();
+      renderList(localData);
+      updateStats();
+      
+      // Eventos de conexão
+      window.addEventListener('online', handleOnline);
+      window.addEventListener('offline', handleOffline);
+      
+      // Sincronização automática
+      setInterval(autoSync, SYNC_INTERVAL);
+      
+      // Tentativa inicial de sincronização
+      if(isOnline) syncWithServer();
+    }
+
+    // === ARMAZENAMENTO LOCAL ===
+    function loadFromLocalStorage(){
+      try{
+        const stored = localStorage.getItem(STORAGE_KEY);
+        const pending = localStorage.getItem(PENDING_KEY);
+        
+        localData = stored ? JSON.parse(stored) : [];
+        pendingOperations = pending ? JSON.parse(pending) : [];
+        
+        updatePendingIndicator();
+      }catch(err){
+        console.error('Erro ao carregar dados locais:', err);
+        localData = [];
+        pendingOperations = [];
+      }
+    }
+
+    function saveToLocalStorage(){
+      try{
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(localData));
+        localStorage.setItem(PENDING_KEY, JSON.stringify(pendingOperations));
+      }catch(err){
+        console.error('Erro ao salvar dados locais:', err);
+        showNotification('⚠️ Erro ao salvar dados localmente', 'warning');
+      }
+    }
+
+    // === GERENCIAMENTO DE CONEXÃO ===
+    function updateConnectionStatus(){
+      isOnline = navigator.onLine;
+      
+      if(isOnline){
+        connectionStatus.classList.remove('offline');
+        connectionStatus.classList.add('online');
+        statusText.textContent = 'Online';
+        btnManualSync.style.display = pendingOperations.length > 0 ? 'block' : 'none';
+      }else{
+        connectionStatus.classList.remove('online');
+        connectionStatus.classList.add('offline');
+        statusText.textContent = 'Offline';
+        btnManualSync.style.display = 'none';
+      }
+    }
+
+    function handleOnline(){
+      isOnline = true;
+      updateConnectionStatus();
+      showNotification('✅ Conexão restaurada! Sincronizando...', 'success');
+      syncWithServer();
+    }
+
+    function handleOffline(){
+      isOnline = false;
+      updateConnectionStatus();
+      showNotification('⚠️ Você está offline. Dados serão salvos localmente.', 'warning');
+    }
+
+    function updatePendingIndicator(){
+      const count = pendingOperations.length;
+      pendingCount.textContent = count;
+      
+      if(count > 0){
+        pendingSync.classList.add('show');
+        btnManualSync.style.display = isOnline ? 'block' : 'none';
+      }else{
+        pendingSync.classList.remove('show');
+        btnManualSync.style.display = 'none';
+      }
+    }
+
+    // === API COMMUNICATION ===
+    async function api(action, payload = {}, isRetry = false){
+      if(!isOnline && !isRetry){
+        throw new Error('offline');
+      }
+
+      try{
+        const url = SCRIPT_URL + '?action=' + encodeURIComponent(action);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
+        
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: {'Content-Type':'application/json'},
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+        
+        clearTimeout(timeoutId);
+        const json = await res.json();
+        
+        if(json.error) throw new Error(json.error);
+        return json;
+      }catch(err){
+        if(err.name === 'AbortError'){
+          throw new Error('Timeout na requisição');
+        }
+        throw err;
+      }
+    }
+
+    // === SINCRONIZAÇÃO ===
+    async function syncWithServer(){
+      if(!isOnline) return;
+
+      try{
+        // 1. Buscar dados do servidor
+        const serverData = await api('list');
+        
+        if(serverData.success){
+          // 2. Processar operações pendentes
+          if(pendingOperations.length > 0){
+            await processPendingOperations();
+          }
+          
+          // 3. Atualizar dados locais com servidor
+          localData = serverData.data || [];
+          saveToLocalStorage();
+          renderList(localData);
+          updateStats();
+          
+          showNotification('✅ Sincronizado com sucesso!', 'success');
+        }
+      }catch(err){
+        console.error('Erro na sincronização:', err);
+        showNotification('⚠️ Erro ao sincronizar: ' + err.message, 'warning');
+      }
+    }
+
+    async function processPendingOperations(){
+      const operations = [...pendingOperations];
+      pendingOperations = [];
+      
+      for(const op of operations){
+        try{
+          await api(op.action, op.payload, true);
+        }catch(err){
+          console.error('Erro ao processar operação pendente:', err);
+          pendingOperations.push(op);
+        }
+      }
+      
+      saveToLocalStorage();
+      updatePendingIndicator();
+    }
+
+    function autoSync(){
+      if(isOnline && pendingOperations.length > 0){
+        syncWithServer();
+      }
+    }
+
+    // === OPERAÇÕES DE DADOS ===
+    async function addEntry(data){
+      const id = generateId();
+      const entry = {
+        id,
+        datetime: data.datetime || new Date().toISOString(),
+        type: data.type,
+        description: data.description,
+        category: data.category || '',
+        amount: parseFloat(data.amount) || 0
+      };
+
+      // Adicionar localmente
+      localData.unshift(entry);
+      saveToLocalStorage();
+      renderList(localData);
+      updateStats();
+
+      // Tentar sincronizar com servidor
+      if(isOnline){
+        try{
+          await api('add', entry);
+          showNotification('✅ Registro salvo e sincronizado!', 'success');
+        }catch(err){
+          pendingOperations.push({action:'add', payload:entry});
+          saveToLocalStorage();
+          updatePendingIndicator();
+          showNotification('💾 Salvo localmente. Será sincronizado quando online.', 'info');
+        }
+      }else{
+        pendingOperations.push({action:'add', payload:entry});
+        saveToLocalStorage();
+        updatePendingIndicator();
+        showNotification('💾 Salvo offline. Será sincronizado quando conectar.', 'info');
+      }
+
+      return entry;
+    }
+
+    async function updateEntry(data){
+      const index = localData.findIndex(e => e.id === data.id);
+      
+      if(index !== -1){
+        localData[index] = {...localData[index], ...data};
+        saveToLocalStorage();
+        renderList(localData);
+        updateStats();
+
+        if(isOnline){
+          try{
+            await api('update', data);
+            showNotification('✅ Registro atualizado!', 'success');
+          }catch(err){
+            pendingOperations.push({action:'update', payload:data});
+            saveToLocalStorage();
+            updatePendingIndicator();
+            showNotification('💾 Atualização salva localmente.', 'info');
+          }
+        }else{
+          pendingOperations.push({action:'update', payload:data});
+          saveToLocalStorage();
+          updatePendingIndicator();
+          showNotification('💾 Atualização offline registrada.', 'info');
+        }
+      }
+    }
+
+    async function deleteEntry(id){
+      const index = localData.findIndex(e => e.id === id);
+      
+      if(index !== -1){
+        localData.splice(index, 1);
+        saveToLocalStorage();
+        renderList(localData);
+        updateStats();
+
+        if(isOnline){
+          try{
+            await api('delete', {id});
+            showNotification('✅ Registro excluído!', 'success');
+          }catch(err){
+            pendingOperations.push({action:'delete', payload:{id}});
+            saveToLocalStorage();
+            updatePendingIndicator();
+            showNotification('💾 Exclusão registrada offline.', 'info');
+          }
+        }else{
+          pendingOperations.push({action:'delete', payload:{id}});
+          saveToLocalStorage();
+          updatePendingIndicator();
+          showNotification('💾 Exclusão offline registrada.', 'info');
+        }
+      }
+    }
+
+    // === RENDERIZAÇÃO ===
+    function renderList(list){
+      entriesTable.innerHTML = '';
+      
+      if(list.length === 0){
+        entriesTable.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--muted)">Nenhum registro encontrado</td></tr>';
+        return;
+      }
+
+      const sorted = [...list].sort((a,b)=> new Date(b.datetime) - new Date(a.datetime));
+      
+      for(const r of sorted){
+        const tr = document.createElement('tr');
+        const dt = new Date(r.datetime);
+        const isPending = pendingOperations.some(op => op.payload.id === r.id);
+        
+        if(isPending) tr.classList.add('pending-row');
+        
+        tr.innerHTML = `
+          <td>${dt.toLocaleString('pt-BR')}</td>
+          <td><span class="pill ${r.type.toLowerCase()}">${r.type}</span></td>
+          <td>${escapeHtml(r.description)}</td>
+          <td>${escapeHtml(r.category||'-')}</td>
+          <td style="font-weight:600;color:${r.type==='Recebimento'?'var(--success)':'var(--danger)'}">${fmt.format(Number(r.amount)||0)}</td>
+          <td class="actions">
+            <button class="small secondary" data-id="${r.id}" data-action="edit">✏️</button>
+            <button class="small danger" data-id="${r.id}" data-action="delete">🗑️</button>
+          </td>
+        `;
+        entriesTable.appendChild(tr);
+      }
+    }
+
+    function updateStats(){
+      const total = localData.length;
+      let received = 0;
+      let spent = 0;
+
+      for(const r of localData){
+        const amount = parseFloat(r.amount) || 0;
+        if(r.type === 'Recebimento'){
+          received += amount;
+        }else{
+          spent += amount;
+        }
+      }
+
+      const balance = received - spent;
+
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statReceived').textContent = fmt.format(received);
+      document.getElementById('statSpent').textContent = fmt.format(spent);
+      document.getElementById('statBalance').textContent = fmt.format(balance);
+    }
+
+    // === FILTROS ===
+    function filterByDate(from, to){
+      const filtered = localData.filter(r => {
+        const dt = new Date(r.datetime);
+        const fromDate = from ? new Date(from + 'T00:00:00') : null;
+        const toDate = to ? new Date(to + 'T23:59:59') : null;
+        
+        if(fromDate && dt < fromDate) return false;
+        if(toDate && dt > toDate) return false;
+        return true;
+      });
+      
+      renderList(filtered);
+    }
+
+    function filterByQuery(query){
+      const q = query.toLowerCase();
+      const filtered = localData.filter(r => {
+        return (r.description || '').toLowerCase().includes(q) || 
+               (r.category || '').toLowerCase().includes(q);
+      });
+      
+      renderList(filtered);
+    }
+
+    // === EVENTOS ===
+    form.addEventListener('submit', async (ev)=>{
+      ev.preventDefault();
+      
+      const id = document.getElementById('entryId').value;
+      const data = {
+        id: id || generateId(),
+        type: document.getElementById('type').value,
+        description: document.getElementById('description').value.trim(),
+        amount: document.getElementById('amount').value,
+        category: document.getElementById('category').value.trim(),
+        datetime: document.getElementById('datetime').value || new Date().toISOString()
+      };
+
+      if(id){
+        await updateEntry(data);
+      }else{
+        await addEntry(data);
+      }
+
+      form.reset();
+      document.getElementById('entryId').value = '';
+    });
+
+    document.getElementById('btnClear').addEventListener('click', ()=>{
+      form.reset();
+      document.getElementById('entryId').value = '';
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', ()=>{
+      if(isOnline){
+        syncWithServer();
+      }else{
+        renderList(localData);
+        showNotification('📱 Dados locais atualizados', 'info');
+      }
+    });
+
+    document.getElementById('btnManualSync').addEventListener('click', syncWithServer);
+
+    document.getElementById('btnSearch').addEventListener('click', ()=>{
+      const query = document.getElementById('q').value.trim();
+      const from = document.getElementById('fromDate').value;
+      const to = document.getElementById('toDate').value;
+
+      if(query){
+        filterByQuery(query);
+      }else if(from || to){
+        filterByDate(from, to);
+      }else{
+        renderList(localData);
+      }
+    });
+
+    document.getElementById('btnToday').addEventListener('click', ()=>{
+      const today = new Date().toISOString().slice(0,10);
+      document.getElementById('fromDate').value = today;
+      document.getElementById('toDate').value = today;
+      filterByDate(today, today);
+    });
+
+    document.getElementById('btnYesterday').addEventListener('click', ()=>{
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      const date = yesterday.toISOString().slice(0,10);
+      document.getElementById('fromDate').value = date;
+      document.getElementById('toDate').value = date;
+      filterByDate(date, date);
+    });
+
+    document.getElementById('btnThisWeek').addEventListener('click', ()=>{
+      const now = new Date();
+      const dayOfWeek = now.getDay();
+      const startOfWeek = new Date(now);
+      startOfWeek.setDate(now.getDate() - dayOfWeek);
+      
+      const from = startOfWeek.toISOString().slice(0,10);
+      const to = now.toISOString().slice(0,10);
+      
+      document.getElementById('fromDate').value = from;
+      document.getElementById('toDate').value = to;
+      filterByDate(from, to);
+    });
+
+    document.getElementById('btnThisMonth').addEventListener('click', ()=>{
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      
+      const from = startOfMonth.toISOString().slice(0,10);
+      const to = now.toISOString().slice(0,10);
+      
+      document.getElementById('fromDate').value = from;
+      document.getElementById('toDate').value = to;
+      filterByDate(from, to);
+    });
+
+    entriesTable.addEventListener('click', async (ev)=>{
+      const btn = ev.target.closest('button');
+      if(!btn) return;
+      
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+
+      if(action === 'edit'){
+        const entry = localData.find(e => e.id === id);
+        if(!entry) return;
+
+        document.getElementById('entryId').value = entry.id;
+        document.getElementById('type').value = entry.type;
+        document.getElementById('description').value = entry.description;
+        document.getElementById('amount').value = entry.amount;
+        document.getElementById('category').value = entry.category || '';
+        
+        const dt = new Date(entry.datetime);
+        const localDatetime = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000)
+          .toISOString()
+          .slice(0, 16);
+        document.getElementById('datetime').value = localDatetime;
+
+        window.scrollTo({top: 0, behavior: 'smooth'});
+      }else if(action === 'delete'){
+        if(!confirm('🗑️ Tem certeza que deseja excluir este registro?')) return;
+        await deleteEntry(id);
+      }
+    });
+
+    document.getElementById('btnExport').addEventListener('click', ()=>{
+      if(localData.length === 0){
+        showNotification('⚠️ Não há dados para exportar', 'warning');
+        return;
+      }
+
+      const csv = toCSV(localData);
+      const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      
+      const filename = `controle_financeiro_${new Date().toISOString().slice(0,10)}.csv`;
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      
+      showNotification('✅ CSV exportado com sucesso!', 'success');
+    });
+
+    // === UTILITÁRIOS ===
+    function generateId(){
+      return 'local_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function escapeHtml(s){
+      if(!s) return '';
+      return s.toString()
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function toCSV(rows){
+      const headers = ['ID', 'Data/Hora', 'Tipo', 'Descrição', 'Categoria', 'Valor'];
+      const lines = [headers.join(';')];
+      
+      for(const r of rows){
+        const dt = new Date(r.datetime).toLocaleString('pt-BR');
+        const line = [
+          r.id,
+          `"${dt}"`,
+          `"${r.type}"`,
+          `"${(r.description || '').replace(/"/g, '""')}"`,
+          `"${(r.category || '').replace(/"/g, '""')}"`,
+          r.amount
+        ];
+        lines.push(line.join(';'));
+      }
+      
+      return '\uFEFF' + lines.join('\n'); // BOM for Excel UTF-8
+    }
+
+    function showNotification(message, type = 'info'){
+      notificationText.textContent = message;
+      notification.classList.add('show');
+      
+      setTimeout(()=>{
+        notification.classList.remove('show');
+      }, 3000);
+    }
+
+    // === INICIALIZAÇÃO ===
+    init();
+  </script>
+
+  <!--
+    ============================================
+    CÓDIGO DO GOOGLE APPS SCRIPT (Code.gs)
+    ============================================
+    
+    Copie o código abaixo e cole em um novo projeto no Google Apps Script.
+    Depois publique como Web App com as seguintes configurações:
+    - Execute as: Me
+    - Who has access: Anyone (ou Anyone with Google account)
+    
+    Não esqueça de criar uma planilha no Google Sheets com as colunas:
+    id | datetime | type | description | category | amount
+  -->
+  
+  <pre style="display:none">
+// ============================================
+// Google Apps Script - Code.gs
+// ============================================
+
+const SHEET_NAME = 'Controle'; // Nome da aba na planilha
+
+function doPost(e){
+  try{
+    const contentText = e.postData ? e.postData.contents : '{}';
+    const payload = JSON.parse(contentText);
+    const action = e.parameter.action || payload.action;
+    
+    switch(action){
+      case 'add':
+        return jsonResponse(addRow(payload));
+      case 'list':
+        return jsonResponse(listRows());
+      case 'get':
+        return jsonResponse(getRow(payload.id));
+      case 'update':
+        return jsonResponse(updateRow(payload));
+      case 'delete':
+        return jsonResponse(deleteRow(payload.id));
+      case 'search':
+        return jsonResponse(searchRows(payload));
+      default:
+        return jsonResponse({success: false, error: 'Ação inválida: ' + action});
+    }
+  }catch(err){
+    return jsonResponse({success: false, error: err.message});
+  }
+}
+
+function doGet(e){
+  const action = e.parameter.action;
+  
+  if(action === 'list'){
+    return jsonResponse(listRows());
+  }
+  
+  return jsonResponse({
+    success: true,
+    message: 'API de Controle Financeiro está ativa!',
+    timestamp: new Date().toISOString()
+  });
+}
+
+function jsonResponse(obj){
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getSheet(){
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SHEET_NAME);
+  
+  if(!sheet){
+    sheet = ss.insertSheet(SHEET_NAME);
+    // Adicionar cabeçalho
+    const headers = ['id', 'datetime', 'type', 'description', 'category', 'amount'];
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  
+  return sheet;
+}
+
+function ensureHeader(sheet){
+  const headers = ['id', 'datetime', 'type', 'description', 'category', 'amount'];
+  const firstRow = sheet.getRange(1, 1, 1, headers.length).getValues()[0];
+  
+  if(firstRow.join('').trim() === ''){
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  }
+}
+
+function listRows(){
+  try{
+    const sheet = getSheet();
+    ensureHeader(sheet);
+    
+    const lastRow = sheet.getLastRow();
+    if(lastRow <= 1){
+      return {success: true, data: []};
+    }
+    
+    const data = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+    const result = [];
+    
+    for(const row of data){
+      if(row[0]){ // Se tem ID
+        result.push({
+          id: row[0],
+          datetime: row[1],
+          type: row[2],
+          description: row[3],
+          category: row[4],
+          amount: row[5]
+        });
+      }
+    }
+    
+    return {success: true, data: result};
+  }catch(err){
+    return {success: false, error: err.message};
+  }
+}
+
+function addRow(payload){
+  try{
+    const sheet = getSheet();
+    ensureHeader(sheet);
+    
+    const id = payload.id || Utilities.getUuid();
+    const datetime = payload.datetime || new Date().toISOString();
+    
+    const values = [
+      id,
+      datetime,
+      payload.type || '',
+      payload.description || '',
+      payload.category || '',
+      parseFloat(payload.amount) || 0
+    ];
+    
+    sheet.appendRow(values);
+    
+    return {success: true, id: id};
+  }catch(err){
+    return {success: false, error: err.message};
+  }
+}
+
+function getRow(id){
+  try{
+    const sheet = getSheet();
+    ensureHeader(sheet);
+    
+    const data = sheet.getDataRange().getValues();
+    
+    for(let i = 1; i < data.length; i++){
+      if(data[i][0] == id){
+        return {
+          success: true,
+          data: {
+            id: data[i][0],
+            datetime: data[i][1],
+            type: data[i][2],
+            description: data[i][3],
+            category: data[i][4],
+            amount: data[i][5]
+          }
+        };
+      }
+    }
+    
+    return {success: false, error: 'Registro não encontrado'};
+  }catch(err){
+    return {success: false, error: err.message};
+  }
+}
+
+function updateRow(payload){
+  try{
+    const sheet = getSheet();
+    ensureHeader(sheet);
+    
+    const data = sheet.getDataRange().getValues();
+    
+    for(let i = 1; i < data.length; i++){
+      if(data[i][0] == payload.id){
+        const rowIndex = i + 1;
+        
+        sheet.getRange(rowIndex, 2).setValue(payload.datetime || new Date().toISOString());
+        sheet.getRange(rowIndex, 3).setValue(payload.type || '');
+        sheet.getRange(rowIndex, 4).setValue(payload.description || '');
+        sheet.getRange(rowIndex, 5).setValue(payload.category || '');
+        sheet.getRange(rowIndex, 6).setValue(parseFloat(payload.amount) || 0);
+        
+        return {success: true};
+      }
+    }
+    
+    return {success: false, error: 'ID não encontrado'};
+  }catch(err){
+    return {success: false, error: err.message};
+  }
+}
+
+function deleteRow(id){
+  try{
+    const sheet = getSheet();
+    ensureHeader(sheet);
+    
+    const data = sheet.getDataRange().getValues();
+    
+    for(let i = 1; i < data.length; i++){
+      if(data[i][0] == id){
+        sheet.deleteRow(i + 1);
+        return {success: true};
+      }
+    }
+    
+    return {success: false, error: 'ID não encontrado'};
+  }catch(err){
+    return {success: false, error: err.message};
+  }
+}
+
+function searchRows(payload){
+  try{
+    const sheet = getSheet();
+    ensureHeader(sheet);
+    
+    const lastRow = sheet.getLastRow();
+    if(lastRow <= 1){
+      return {success: true, data: []};
+    }
+    
+    const data = sheet.getRange(2, 1, lastRow - 1, 6).getValues();
+    const query = (payload.q || '').toString().toLowerCase();
+    const fromDate = payload.from ? new Date(payload.from + 'T00:00:00') : null;
+    const toDate = payload.to ? new Date(payload.to + 'T23:59:59') : null;
+    
+    const result = [];
+    
+    for(const row of data){
+      if(!row[0]) continue; // Pula linhas sem ID
+      
+      const datetime = new Date(row[1]);
+      
+      // Filtro de data
+      if(fromDate && datetime < fromDate) continue;
+      if(toDate && datetime > toDate) continue;
+      
+      // Filtro de texto
+      if(query){
+        const description = (row[3] || '').toString().toLowerCase();
+        const category = (row[4] || '').toString().toLowerCase();
+        
+        if(description.indexOf(query) === -1 && category.indexOf(query) === -1){
+          continue;
+        }
+      }
+      
+      result.push({
+        id: row[0],
+        datetime: row[1],
+        type: row[2],
+        description: row[3],
+        category: row[4],
+        amount: row[5]
+      });
+    }
+    
+    return {success: true, data: result};
+  }catch(err){
+    return {success: false, error: err.message};
+  }
+}
+  </pre>
+
+</body>
+</html>
